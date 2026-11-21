@@ -1,24 +1,4 @@
       (function() {
-        // Universal Fullscreen Nav Controls
-        const hamburger = document.getElementById('hamburger-trigger');
-        const overlay = document.getElementById('fullscreen-nav');
-        const closeBtn = document.getElementById('nav-overlay-close');
-
-        function openNav() {
-          overlay.classList.add('open');
-          document.body.style.overflow = 'hidden';
-        }
-        function closeNav() {
-          overlay.classList.remove('open');
-          document.body.style.overflow = '';
-        }
-
-        if (hamburger) hamburger.addEventListener('click', openNav);
-        if (closeBtn) closeBtn.addEventListener('click', closeNav);
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && overlay.classList.contains('open')) closeNav();
-        });
 
         // Synthetic Audio Chime Hook via Web Audio API
         window.triggerRandomSound = function() {

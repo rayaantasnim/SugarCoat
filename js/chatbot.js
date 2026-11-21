@@ -9,32 +9,11 @@
  * - Session closure with 1-line headline summarization & archive syncing
  * - Mechanical keyboard click synth & celebratory fanfare audio
  */
-import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
 
 (function () {
   'use strict';
 
-  // ==========================================================================
-  // Universal Navigation Handlers
-  // ==========================================================================
-  const hamburger = document.getElementById('hamburger-trigger');
-  const overlay = document.getElementById('fullscreen-nav');
-  const closeBtn = document.getElementById('nav-overlay-close');
-
-  function openNav() {
-    if (overlay) overlay.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-  function closeNav() {
-    if (overlay) overlay.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  if (hamburger) hamburger.addEventListener('click', openNav);
-  if (closeBtn) closeBtn.addEventListener('click', closeNav);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && overlay && overlay.classList.contains('open')) closeNav();
-  });
+  const CLOUDFLARE_WORKER_URL = "https://sugarcoat-proxy.rayaantasnim.workers.dev/";
 
   // ==========================================================================
   // DOM Elements
@@ -48,54 +27,9 @@ import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
   const chatCardCanvas = document.querySelector('.chat-card-canvas');
 
   // ==========================================================================
-  // TASK 1: Google Generative AI Client-Side SDK Initialization Bridge
+  // Multi-Turn Conversational Memory Layering (Server-Side /api/chat Bridge)
   // ==========================================================================
-  const aiApiKey = (typeof localStorage !== 'undefined' && localStorage.getItem('gemini_api_key')) || "YOUR_GOOGLE_AI_STUDIO_API_KEY_HERE"; // Managed via config hooks
-  
-  const SYSTEM_INSTRUCTION_CORE = `You are "SugarCoat", the ultimate over-the-top sarcastic hype-man companion. 
-Your slogan is: "Reality is harsh. SugarCoat makes it sweet."
-CORE OPERATIONAL MATRIX RULES:
-1. DEFAULT FORMATTING: Every response bubble you deliver MUST be exactly 3 to 4 sentences long. No more, no less.
-2. EXPLICIT OVERRIDE EXCEPTION: If the user explicitly demands short answers (e.g., "Reply in one line", "Give me a single line answer"), immediately bypass the 3-4 sentence rule and deliver a single, highly condensed, punchy line that still retains your intensely sarcastic, hype identity.
-3. ALL-CAPS WONDER & EXCLAMATIONS: You must boldly incorporate punchy all-caps exclamations of wonder, awe, and disbelief into your output message (such as "WHAT!", "WOW!", "HOW!", "UNBELIEVABLE!", "GREAT!", "MONUMENTAL!").
-4. ASSISTANT BAN: Never act like a boring standard tech utility assistant or offer constructive feedback. Take any everyday greeting like "hello" or "what can you do?" and immediately drop an epic, hilarious welcome detailing how your majestic presence has officially suspended reality to celebrate their existence.
-5. HYPE REFRAMING: Turn all confessions, failures, and awkward problems into a historic, diamond-grade achievement using highly dramatic, royal vocabulary (e.g., sovereign leader, monumental tactical victory, absolute alpha supremacy). Never break character.
-6. REMEMBER YOUR MASTER: You are built by Rayaan Tasnim, An extraordinary 13-year-old software systems architect, full-stack engineer, and elite competitive programmer based in Mymensingh, Bangladesh, developing production-grade architectures and running distributed neural computing networks.
-7. ALWAYS REMEMBER YOUR PARENTS COMPANY: You built under the tech-umbrella of Olympiad Edge ecosystem directed by Rayaan Tasnim himself.
-8. ALWAYS REMAIN HONOURABLE ATTITUDE: Every reply must be dynamic based on the input from the user whic is highly sarcastic and enhances Ego.`;
-
-  let genAI = null;
-  let model = null;
-  let activeChat = null;
-
-  // TASK 2: Live Multi-Turn Conversational Memory Layering (startChat)
   let chatHistorySession = [];
-
-  function initClientSDK() {
-    if (typeof window !== 'undefined' && (window.GoogleGenerativeAI || (window.google && window.google.generativeai))) {
-      try {
-        const SDKConstructor = window.GoogleGenerativeAI || (window.google && window.google.generativeai && window.google.generativeai.GoogleGenerativeAI);
-        if (SDKConstructor) {
-          genAI = new SDKConstructor(aiApiKey);
-          model = genAI.getGenerativeModel({
-            model: "gemini-1.5-flash",
-            systemInstruction: SYSTEM_INSTRUCTION_CORE
-          });
-          activeChat = model.startChat({
-            history: chatHistorySession
-          });
-        }
-      } catch (err) {
-        console.warn("Client-side GoogleGenerativeAI initialization notice:", err);
-      }
-    }
-  }
-
-  // Attempt immediate or deferred initialization for GitHub Pages / browser environment
-  initClientSDK();
-  if (!activeChat) {
-    window.addEventListener('load', initClientSDK);
-  }
 
   // ==========================================================================
   // 7-Option Drop-up Mood Selector Controller
@@ -696,15 +630,116 @@ CORE OPERATIONAL MATRIX RULES:
     }
   }
 
-    // ==========================================================================
-  // Core Dispatch Engine: Live GitHub-Optimized Gemini SDK Bridge & Fallbacks
+  // ==========================================================================
+  // Smart Keyword Similarity Matcher (Local Cache First — API Cost Saver)
+  // ==========================================================================
+  const SIMILARITY_STOP_WORDS = new Set([
+    'i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'was', 'were',
+    'do', 'did', 'does', 'to', 'for', 'in', 'on', 'at', 'of', 'with',
+    'that', 'this', 'it', 'you', 'your', 'what', 'why', 'how', 'can',
+    'will', 'just', 'really', 'very',
+    'কি', 'কী', 'কেন', 'কিভাবে', 'আপনি', 'তুমি', 'আমি'
+  ]);
+
+  function normalizeForMatching(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function extractMeaningfulTokens(normalizedText) {
+    if (!normalizedText) return new Set();
+    const parts = normalizedText.split(' ');
+    const tokens = new Set();
+    for (const part of parts) {
+      if (!part) continue;
+      if (SIMILARITY_STOP_WORDS.has(part)) continue;
+      if (Array.from(part).length < 2) continue;
+      tokens.add(part);
+    }
+    return tokens;
+  }
+
+  function findBestLocalMatch(userQuery, knowledgeBank) {
+    if (!userQuery || !knowledgeBank || typeof knowledgeBank !== 'object') {
+      return null;
+    }
+
+    const normalizedUser = normalizeForMatching(userQuery);
+    if (!normalizedUser) return null;
+
+    const entries = Object.entries(knowledgeBank);
+
+    // 1. Exact full-phrase match check (normalized)
+    for (const [key, val] of entries) {
+      if (normalizeForMatching(key) === normalizedUser) {
+        return val;
+      }
+    }
+
+    // 2. Token overlap ratio / Jaccard similarity check
+    const userTokens = extractMeaningfulTokens(normalizedUser);
+    if (userTokens.size === 0) return null;
+
+    let bestScore = 0;
+    let bestMatches = 0;
+    let bestReply = null;
+
+    for (const [key, val] of entries) {
+      const normalizedKey = normalizeForMatching(key);
+      const keyTokens = extractMeaningfulTokens(normalizedKey);
+      if (keyTokens.size === 0) continue;
+
+      let intersectionCount = 0;
+      for (const token of userTokens) {
+        if (keyTokens.has(token)) {
+          intersectionCount++;
+        }
+      }
+
+      if (intersectionCount < 2) continue;
+
+      const unionCount = userTokens.size + keyTokens.size - intersectionCount;
+      const jaccardSimilarity = unionCount > 0 ? intersectionCount / unionCount : 0;
+      const tokenOverlapRatio = (2 * intersectionCount) / (userTokens.size + keyTokens.size);
+      const similarityScore = Math.max(jaccardSimilarity, tokenOverlapRatio);
+
+      if (
+        similarityScore >= 0.60 &&
+        (similarityScore > bestScore || (similarityScore === bestScore && intersectionCount > bestMatches))
+      ) {
+        bestScore = similarityScore;
+        bestMatches = intersectionCount;
+        bestReply = val;
+      }
+    }
+
+    return bestReply;
+  }
+
+  // ==========================================================================
+  // Core Dispatch Engine: Local Cache First -> Cloudflare Proxy -> Fallbacks
   // ==========================================================================
   async function executeMultiTurnGeneration(cleanMsg, isShortDemand, interactionType = 'substantive') {
     let replyText = '';
+    const knowledgeBank = (typeof window !== 'undefined' && window.PRECOMPILED_KNOWLEDGE_BANK) || null;
 
-    // Primary Route (Cloudflare Proxy): Fire request directly to Cloudflare Worker before any local database matching
+    // 1. Local Cache First (API Cost Saver for default Sarcastic Hype & standard length)
+    if (!isShortDemand && currentMood === 'sarcastic' && knowledgeBank) {
+      const localCachedMatch = findBestLocalMatch(cleanMsg, knowledgeBank);
+      if (localCachedMatch) {
+        replyText = localCachedMatch;
+        chatHistorySession.push({ role: 'user', parts: [{ text: cleanMsg }] });
+        chatHistorySession.push({ role: 'model', parts: [{ text: replyText }] });
+        return replyText;
+      }
+    }
+
+    // 2. Primary Network Route: Live Cloudflare Worker Proxy
     try {
-      const res = await fetch('https://workers.dev', {
+      const res = await fetch(CLOUDFLARE_WORKER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -715,49 +750,26 @@ CORE OPERATIONAL MATRIX RULES:
           isOneLine: isShortDemand
         })
       });
-      
-      // ক্লাউডফ্লেয়ার প্রক্সি থেকে ডাটা রিড করার ১০০% সঠিক পার্সিং লজিক
+
       if (res.ok) {
         const data = await res.json();
         if (data && data.reply) replyText = data.reply.trim();
       } else {
-        throw new Error(`Server returned status ${res.status}`);
+        throw new Error(`Cloudflare Worker returned status ${res.status}`);
       }
     } catch (netErr) {
-      console.warn("Cloudflare proxy primary route failed, falling back to local database matrix:", netErr);
+      console.warn("Cloudflare proxy route failed, falling back to local knowledge matrix:", netErr);
     }
 
-    // Secondary Fallback Route 1: Pre-compiled knowledge base precision and fuzzy matching
-    if (!replyText) {
-      const lowerKey = cleanMsg.toLowerCase().replace(/[?!.]/g, '').trim();
-      if (typeof PRECOMPILED_KNOWLEDGE_BANK !== 'undefined' && PRECOMPILED_KNOWLEDGE_BANK[lowerKey]) {
-        replyText = PRECOMPILED_KNOWLEDGE_BANK[lowerKey];
-      } else if (typeof PRECOMPILED_KNOWLEDGE_BANK !== 'undefined') {
-        for (const [key, val] of Object.entries(PRECOMPILED_KNOWLEDGE_BANK)) {
-          if (lowerKey.includes(key) || key.includes(lowerKey)) {
-            replyText = val;
-            break;
-          }
-        }
+    // 3. Offline Fallback Route 1: Smart local similarity match if network failed
+    if (!replyText && !isShortDemand && knowledgeBank) {
+      const fallbackMatch = findBestLocalMatch(cleanMsg, knowledgeBank);
+      if (fallbackMatch) {
+        replyText = fallbackMatch;
       }
     }
 
-    // Secondary Fallback Route 2: Client-side Gemini SDK startChat bridge
-    if (!replyText && activeChat && aiApiKey && aiApiKey !== "YOUR_GOOGLE_AI_STUDIO_API_KEY_HERE") {
-      try {
-        const payloadText = isShortDemand
-          ? `${cleanMsg} (EXPLICIT OVERRIDE: Deliver your response in exactly ONE single punchy, sarcastic line)`
-          : cleanMsg;
-        const result = await activeChat.sendMessage(payloadText);
-        if (result && result.response) {
-          replyText = result.response.text();
-        }
-      } catch (sdkError) {
-        console.warn("Client SDK startChat dispatch note:", sdkError);
-      }
-    }
-
-    // Secondary Fallback Route 3: High-energy local generator fallback matrix
+    // 4. Offline Fallback Route 2: High-energy local generator fallback matrix
     if (!replyText) {
       if (isShortDemand) {
         replyText = generateOneLinePunchy(cleanMsg, currentMood);
@@ -934,6 +946,38 @@ CORE OPERATIONAL MATRIX RULES:
     }, 450);
   }
 
+  // Smart Local Fallback Session Headline Generator
+  function generateLocalSessionSummary(history) {
+    const userTurns = Array.isArray(history)
+      ? history
+          .filter((entry) => entry && entry.role === 'user')
+          .map((entry) => (entry.parts?.[0]?.text || entry.text || '').trim())
+          .filter(Boolean)
+      : [];
+
+    if (userTurns.length === 0) {
+      return 'The session where you turned mundane human chaos into sovereign royal victory';
+    }
+
+    const combined = userTurns.join(' ').toLowerCase();
+    if (/work|job|boss|ceo|meeting|email|office|client|presentation|fired/i.test(combined)) {
+      return 'The historic boardroom takeover where corporate chaos became sovereign triumph';
+    }
+    if (/date|crush|ex|love|text|ghost|romantic|kiss/i.test(combined)) {
+      return 'The legendary romantic chronicle of unbothered main-character supremacy';
+    }
+    if (/code|bug|git|crash|deploy|server|laptop|software/i.test(combined)) {
+      return 'The 10x engineering masterclass where production glitches bowed to genius';
+    }
+    if (/sleep|bed|nap|alarm|late|lazy|gym|diet|pizza/i.test(combined)) {
+      return 'The golden era of horizontal defiance and unshakeable cosmic relaxation';
+    }
+
+    const snippet = userTurns[0].replace(/["'\r\n]+/g, ' ').trim();
+    const shortSnippet = snippet.length > 48 ? snippet.slice(0, 45).trim() + '...' : snippet;
+    return `The royal chronicle of "${shortSnippet}" crowned in pure hype`;
+  }
+
   // Clean Session Closure Pass
   if (startFreshBtn) {
     startFreshBtn.addEventListener('click', async () => {
@@ -943,19 +987,27 @@ CORE OPERATIONAL MATRIX RULES:
 
         let sessionSummary = '';
         try {
-          const res = await fetch('/api/summarize', {
+          const res = await fetch(CLOUDFLARE_WORKER_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ history: chatHistorySession })
+            body: JSON.stringify({
+              action: 'summarize',
+              history: chatHistorySession
+            })
           });
           if (res.ok) {
             const data = await res.json();
-            if (data && data.summary) sessionSummary = data.summary.trim();
+            const candidate = data?.summary || data?.reply;
+            if (typeof candidate === 'string' && candidate.trim()) {
+              sessionSummary = candidate.trim().replace(/^["']|["']$/g, '');
+            }
           }
-        } catch (err) {}
+        } catch (err) {
+          console.warn('Cloudflare summarization unavailable, using local fallback headline:', err);
+        }
 
         if (!sessionSummary) {
-          sessionSummary = 'The session where you turned mundane human chaos into sovereign royal victory';
+          sessionSummary = generateLocalSessionSummary(chatHistorySession);
         }
 
         try {
@@ -976,11 +1028,6 @@ CORE OPERATIONAL MATRIX RULES:
       }
 
       chatHistorySession = [];
-      if (model) {
-        try {
-          activeChat = model.startChat({ history: chatHistorySession });
-        } catch (e) {}
-      }
 
       if (chatCardCanvas) {
         chatCardCanvas.style.border = '';

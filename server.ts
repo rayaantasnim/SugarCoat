@@ -18,6 +18,11 @@ const PORT = Number(process.env.PORT) || 3000;
 // Initialize GoogleGenAI SDK using server environment variable
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
 });
 
 // The Seven Persona Mood Instructions
@@ -143,7 +148,7 @@ async function generateChatReplyWithRetry(
   interactionType: string = 'substantive',
   isOneLine: boolean = false
 ): Promise<string> {
-  const modelsToTry = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+  const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
   let lastError: any = null;
 
   const contents = [
@@ -159,7 +164,6 @@ async function generateChatReplyWithRetry(
           contents,
           config: {
             systemInstruction,
-            temperature: 1.0,
           },
         });
         if (response && response.text) {
@@ -230,7 +234,7 @@ app.post('/api/summarize', async (req, res) => {
     const prompt = `Based on this conversation history with SugarCoat AI, generate exactly ONE hilarious, sarcastic headline summarizing this session in 6 to 12 words (e.g., "The session where you became the sovereign king of bus failures"). Output ONLY the headline with no quotes or prefixes:\n\n${historyText}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
     });
 
@@ -258,11 +262,17 @@ async function startServer() {
   if (isDev) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'mpa',
     });
     app.use(vite.middlewares);
   } else {
     app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.use('/js', express.static(path.resolve(__dirname, 'js')));
+    app.use('/integrated-js', express.static(path.resolve(__dirname, 'integrated-js')));
+    app.use('/css', express.static(path.resolve(__dirname, 'css')));
+    app.get('/favicon.ico', (_req, res) => {
+      res.sendFile(path.resolve(__dirname, 'favicon.ico'));
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
     });
