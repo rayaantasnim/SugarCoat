@@ -47,8 +47,8 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="css/profile.css"/>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="js/nav.js" defer></script>
-    <script src="integrated-js/profile.js"></script>
+    <script type="module" src="js/nav.js"></script>
+    <script type="module" src="integrated-js/profile.js"></script>
   </head>
   <body class="bg-gradient-default">
     <div class="bg-ambient-layer" aria-hidden="true"></div>
@@ -327,7 +327,78 @@
           </div>
 
           <!-- ==================================================================
-               Part 4: The Client-Side Data Backup Utility (Export / Import Engine)
+               Part 4: Sovereign Gemini API Key (BYOK) Vault
+               ================================================================== -->
+          <div id="byok-profile-section" class="byok-profile-vault">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+              <div style="max-width: 640px;">
+                <div style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
+                  <span style="font-size: 1.45rem;">🔑</span>
+                  <h3 style="font-size: 1.35rem; font-weight: 800; color: #F8FAFC; margin: 0;">
+                    Gemini API Key Vault (BYOK Unlimited Mode)
+                  </h3>
+                  <span id="profile-byok-status-badge" class="rank-badge-score rank-badge-mortal" style="font-size: 0.78rem;">
+                    🔴 Setup Key
+                  </span>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; margin: 0;">
+                  Bring Your Own Key (stored strictly in <code>localStorage</code> under <code>sugarcoat_gemini_key</code>) to unlock <strong>&infin; Unlimited Sovereign Mode</strong> with zero server proxies.
+                </p>
+              </div>
+              <div id="profile-byok-toast" class="feedback-toast" style="align-self: center;"></div>
+            </div>
+
+            <form id="profile-byok-form" autocomplete="off">
+              <div class="byok-input-group" style="max-width: 640px;">
+                <input
+                  type="password"
+                  id="profile-byok-input"
+                  class="byok-key-input"
+                  placeholder="Paste your Google Gemini API key (AIza...)"
+                  aria-label="Google Gemini API Key"
+                  spellcheck="false"
+                />
+                <button
+                  type="button"
+                  id="btn-profile-toggle-key"
+                  class="byok-eye-btn"
+                  title="Show or hide API key"
+                  aria-label="Toggle API key visibility"
+                >👁️</button>
+              </div>
+
+              <div style="margin-bottom: 1.15rem;">
+                <a
+                  href="https://google.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="byok-helper-link"
+                  style="margin-bottom: 0;"
+                >
+                  Don't have a key? Get a free Gemini API key in 10 seconds from Google AI Studio &rarr;
+                </a>
+              </div>
+
+              <div class="backup-actions-row" style="margin-top: 0;">
+                <button type="submit" id="btn-profile-save-key" class="btn-primary" style="padding: 0.85rem 1.7rem; font-size: 0.94rem;">
+                  <span>Save Key</span>
+                  <span aria-hidden="true">⚡</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-profile-clear-key"
+                  class="btn-secondary-action"
+                  style="padding: 0.85rem 1.4rem; font-size: 0.9rem; color: #FCA5A5; border-color: rgba(239, 68, 68, 0.45);"
+                >
+                  <span>Clear Key</span>
+                  <span aria-hidden="true">🗑️</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- ==================================================================
+               Part 5: The Client-Side Data Backup Utility (Export / Import Engine)
                ================================================================== -->
           <div class="backup-utility-card">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem;">
@@ -384,6 +455,6 @@
     <!-- ====================================================================
          Profile Engine: Base64 Serialization, Rank Engine, JSON Import/Export
          ==================================================================== -->
-    <script src="js/profile.js"></script>
+    <script type="module" src="js/profile.js"></script>
   </body>
 </html>

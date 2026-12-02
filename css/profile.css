@@ -146,6 +146,8 @@
         align-items: center;
         gap: 0.5rem;
         background: rgba(56, 189, 248, 0.15);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(56, 189, 248, 0.45);
         color: #38BDF8;
         font-weight: 700;
@@ -153,20 +155,26 @@
         padding: 0.85rem 1.6rem;
         border-radius: var(--radius-pill);
         cursor: pointer;
-        transition: var(--transition-speed);
-        box-shadow: 0 4px 18px rgba(56, 189, 248, 0.15);
+        transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+        box-shadow: 0 3px 0 rgba(12, 74, 110, 0.85), 0 6px 18px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
       }
       .btn-export-backup:hover {
         background: #38BDF8;
         color: #0F172A;
-        box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+        box-shadow: 0 4px 0 rgba(12, 74, 110, 0.9), 0 0 25px rgba(56, 189, 248, 0.5);
         transform: translateY(-2px);
+      }
+      .btn-export-backup:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 rgba(12, 74, 110, 0.9);
       }
       .btn-import-backup {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
         background: rgba(236, 72, 153, 0.15);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         border: 1px solid rgba(236, 72, 153, 0.45);
         color: var(--accent-sugar);
         font-weight: 700;
@@ -174,14 +182,28 @@
         padding: 0.85rem 1.6rem;
         border-radius: var(--radius-pill);
         cursor: pointer;
-        transition: var(--transition-speed);
-        box-shadow: 0 4px 18px var(--accent-neon-glow);
+        transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+        box-shadow: 0 3px 0 rgba(131, 24, 67, 0.85), 0 6px 18px var(--accent-neon-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
       }
       .btn-import-backup:hover {
         background: var(--accent-sugar);
         color: #FFFFFF;
-        box-shadow: 0 0 25px rgba(236, 72, 153, 0.6);
+        box-shadow: 0 4px 0 rgba(131, 24, 67, 0.9), 0 0 25px rgba(236, 72, 153, 0.6);
         transform: translateY(-2px);
+      }
+      .btn-import-backup:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 rgba(131, 24, 67, 0.9);
+      }
+      .byok-profile-vault {
+        margin-top: 2.25rem;
+        padding: 2.25rem;
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.78) 0%, rgba(40, 18, 58, 0.72) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1.5px solid rgba(236, 72, 153, 0.4);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), 0 0 26px rgba(236, 72, 153, 0.15);
       }
       .feedback-toast {
         display: none;
@@ -200,8 +222,18 @@
         color: var(--accent-green);
         box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
       }
+      .feedback-toast.error {
+        display: inline-flex;
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #FCA5A5;
+        box-shadow: 0 0 15px rgba(239, 68, 68, 0.22);
+      }
       @media (max-width: 900px) {
         .profile-layout-grid {
           grid-template-columns: 1fr;
+        }
+        .byok-profile-vault {
+          padding: 1.5rem 1.15rem;
         }
       }

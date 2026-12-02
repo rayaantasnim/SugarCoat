@@ -186,8 +186,11 @@
 
       .composer-section {
         padding: 1.25rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(15, 23, 42, 0.88);
+        border-top: 1px solid rgba(236, 72, 153, 0.35);
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(24, 14, 38, 0.92) 100%);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
       .composer-toolbar {
         display: flex;
@@ -203,23 +206,34 @@
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        background: rgba(30, 41, 59, 0.85);
-        border: 1px solid rgba(236, 72, 153, 0.35);
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(236, 72, 153, 0.42);
         border-radius: var(--radius-pill);
-        padding: 0.4rem 0.95rem;
+        padding: 0.44rem 1rem;
         font-size: 0.82rem;
         font-weight: 700;
         color: #FFFFFF;
         cursor: pointer;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        box-shadow:
+          0 3px 0 rgba(15, 23, 42, 0.95),
+          0 4px 14px rgba(236, 72, 153, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14);
         font-family: inherit;
       }
       .mood-dropup-btn:hover,
       .mood-dropup-container.open .mood-dropup-btn {
         border-color: var(--accent-sugar);
-        background: rgba(236, 72, 153, 0.18);
-        box-shadow: 0 0 12px var(--accent-neon-glow);
+        background: rgba(236, 72, 153, 0.2);
+        box-shadow:
+          0 4px 0 rgba(15, 23, 42, 0.95),
+          0 0 16px var(--accent-neon-glow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      }
+      .mood-dropup-btn:active {
+        transform: translateY(2px);
       }
       .mood-btn-label {
         display: inline-flex;
@@ -347,21 +361,30 @@
       .composer-form {
         display: flex;
         gap: 0.75rem;
+        align-items: center;
       }
       .composer-input {
         flex: 1;
-        background: rgba(15, 23, 42, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(15, 23, 42, 0.86);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1.5px solid rgba(236, 72, 153, 0.4);
         border-radius: var(--radius-pill);
-        padding: 0.85rem 1.5rem;
+        padding: 0.9rem 1.5rem;
         color: var(--text-main);
         font-size: 1rem;
         outline: none;
-        transition: var(--transition-speed);
+        box-shadow:
+          inset 0 2px 6px rgba(0, 0, 0, 0.45),
+          0 0 18px rgba(236, 72, 153, 0.14);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
       }
       .composer-input:focus {
+        background: rgba(15, 23, 42, 0.96);
         border-color: var(--accent-sugar);
-        box-shadow: 0 0 16px var(--accent-neon-glow);
+        box-shadow:
+          inset 0 2px 6px rgba(0, 0, 0, 0.5),
+          0 0 22px rgba(236, 72, 153, 0.42);
       }
       .token-badge {
         display: inline-flex;
@@ -376,7 +399,80 @@
         color: var(--accent-green);
         white-space: nowrap;
         flex-shrink: 0;
+        cursor: pointer;
         transition: all 0.3s ease;
+      }
+      .token-badge:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 0 16px rgba(16, 185, 129, 0.28);
+      }
+
+      /* Sleek Human-Friendly Crimson Neon Glass Error Card */
+      .error-glass-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1.15rem 1.35rem;
+        border-radius: 16px;
+        background: linear-gradient(145deg, rgba(45, 12, 22, 0.92) 0%, rgba(24, 12, 24, 0.94) 100%);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border: 1.5px solid rgba(239, 68, 68, 0.75);
+        box-shadow:
+          0 10px 30px rgba(239, 68, 68, 0.24),
+          0 0 24px rgba(239, 68, 68, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        color: #FEE2E2;
+        max-width: 560px;
+      }
+      .error-glass-header {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #FCA5A5;
+        letter-spacing: -0.01em;
+      }
+      .error-glass-body {
+        font-size: 0.92rem;
+        line-height: 1.55;
+        color: #FECACA;
+        margin: 0;
+      }
+      .error-glass-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        margin-top: 0.15rem;
+      }
+      .error-glass-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.55rem 1.15rem;
+        border-radius: var(--radius-pill);
+        background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+        border: 1px solid rgba(252, 165, 165, 0.55);
+        color: #FFFFFF;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow:
+          0 3px 0 rgba(127, 29, 29, 0.95),
+          0 6px 18px rgba(239, 68, 68, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.2s ease;
+      }
+      .error-glass-btn:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+      .error-glass-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 rgba(127, 29, 29, 0.95);
       }
       /* Mobile Layout Optimizations */
       @media (max-width: 768px) {

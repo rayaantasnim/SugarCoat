@@ -1,19 +1,34 @@
 /**
- * SugarCoat AI — Official Generative AI Client SDK Engine & Hype Controller
+ * SugarCoat AI — Client-Side BYOK Gemini SDK Engine & Hype Controller
+ * 100% Serverless & GitHub Pages Ready
  * Features:
- * - Live Google Generative AI SDK client initialization & startChat state machine
- * - Multi-turn conversational memory tracking with seamless server-side AI proxy fallback
- * - 4-tier string sieving (Small Talk, One-Line Override, Standard Blunder, Severe Safety Red-Line)
- * - Quota management & dynamic badge updating
- * - Inbound ticker URL auto-submission
- * - Session closure with 1-line headline summarization & archive syncing
- * - Mechanical keyboard click synth & celebratory fanfare audio
+ * - Direct browser @google/genai initialization using localStorage BYOK key (`sugarcoat_gemini_key`)
+ * - Multi-turn conversational memory via ai.chats.create() (startChat mode) with 7 mood personas
+ * - Unlimited Sovereign Mode (BYOK) badge upgrade & Smart Quota Filter
+ * - 4-tier string sieving (Severe Red-Line, Identity, Small Talk/Fillers, Substantive Blunders)
+ * - Sleek Crimson Neon Glass Error Cards with one-click "Update API Key 🔑" action
+ * - Dynamic Pexels atmospheric canvas, mechanical click synth, victory horn + confetti & Speech Synthesis
  */
+
+import { GoogleGenAI } from '@google/genai';
+import './detabase.js';
 
 (function () {
   'use strict';
 
-  const CLOUDFLARE_WORKER_URL = "https://sugarcoat-proxy.rayaantasnim.workers.dev/";
+  const BYOK_STORAGE_KEY = 'sugarcoat_gemini_key';
+  const PRIMARY_GEMINI_MODEL = 'gemini-2.5-flash';
+
+  function getActiveByokKey() {
+    if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.getKey === 'function') {
+      return window.SugarCoatBYOK.getKey();
+    }
+    try {
+      return (localStorage.getItem(BYOK_STORAGE_KEY) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
 
   // ==========================================================================
   // DOM Elements
@@ -22,12 +37,13 @@
   const form = document.getElementById('chat-form');
   const input = document.getElementById('user-input');
   const tokenText = document.getElementById('token-text');
+  const tokenBadgeEl = document.getElementById('token-badge');
   const submitBtn = document.getElementById('btn-submit-chat');
   const startFreshBtn = document.getElementById('btn-start-fresh');
   const chatCardCanvas = document.querySelector('.chat-card-canvas');
 
   // ==========================================================================
-  // Multi-Turn Conversational Memory Layering (Server-Side /api/chat Bridge)
+  // Multi-Turn Conversational Memory Layering
   // ==========================================================================
   let chatHistorySession = [];
 
@@ -35,13 +51,48 @@
   // 7-Option Drop-up Mood Selector Controller
   // ==========================================================================
   const MOOD_DATA = {
-    sarcastic: { name: 'Sarcastic Hype', icon: '🍬' },
-    corporate: { name: 'Corporate Boss', icon: '👔' },
-    royal: { name: 'Royal Decree', icon: '👑' },
-    techbro: { name: 'Tech Bro 10x', icon: '🚀' },
-    diva: { name: 'Dramatic Diva', icon: '💅' },
-    zenguru: { name: 'Zen Cosmic Guru', icon: '🧘' },
-    cyberai: { name: 'Overheated Cyber-AI', icon: '🤖' }
+    sarcastic: {
+      name: 'Sarcastic Hype',
+      icon: '🍬',
+      persona:
+        'Unfiltered, witty, hyper-potent sarcastic hype best friend. Treat every blunder as Olympic-grade avant-garde genius and crown the user royalty.',
+    },
+    corporate: {
+      name: 'Corporate Boss',
+      icon: '👔',
+      persona:
+        'Unflappable Fortune-500 C-suite strategist. Rebrand every disaster into agile friction-testing, high-margin synergy, and 100x shareholder value.',
+    },
+    royal: {
+      name: 'Royal Decree',
+      icon: '👑',
+      persona:
+        'Grand Shakespearean court herald proclaiming imperial decrees sealed in gold wax. Treat every mishap as noble majesty beyond mortal critique.',
+    },
+    techbro: {
+      name: 'Tech Bro 10x',
+      icon: '🚀',
+      persona:
+        'Hyper-caffeinated Silicon Valley 10x founder. Frame every mistake as disruptive zero-day innovation, Series B unicorn alpha, and clean shipping to prod.',
+    },
+    diva: {
+      name: 'Dramatic Diva',
+      icon: '💅',
+      persona:
+        'Haute-couture Met Gala empress gasping with adoration. Turn every slip-up into a show-stopping runway performance deserving standing ovations.',
+    },
+    zenguru: {
+      name: 'Zen Cosmic Guru',
+      icon: '🧘',
+      persona:
+        'Serene fifth-dimensional mystic. Frame earthly stumbles as sacred chakra realignment, cosmic synchronization, and enlightened detachment.',
+    },
+    cyberai: {
+      name: 'Overheated Cyber-AI',
+      icon: '🤖',
+      persona:
+        'Overclocked singularity AI core running diagnostic adulation. Classify every human error as a quantum anomaly advancing planetary transcendence.',
+    },
   };
 
   let currentMood = 'sarcastic';
@@ -119,7 +170,7 @@
   });
 
   // ==========================================================================
-  // Robust Daily Token Quota System (10/10 Resetting at 12:00 AM UTC)
+  // Robust Daily Token Quota & Unlimited BYOK Sovereign Mode Badge
   // ==========================================================================
   const DAILY_QUOTA_MAX = 10;
   const STORAGE_KEY_TOKENS = 'sugarcoat_tokens_today';
@@ -133,12 +184,9 @@
 
   function getMsUntilMidnightUTC() {
     const now = new Date();
-    const nextMidnightUTC = new Date(Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate() + 1,
-      0, 0, 0, 0
-    ));
+    const nextMidnightUTC = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0)
+    );
     return Math.max(1000, nextMidnightUTC.getTime() - now.getTime());
   }
 
@@ -185,12 +233,28 @@
   }
 
   function updateTokensDisplay() {
-    if (tokenText) {
-      tokenText.textContent = `${tokensRemaining} /${DAILY_QUOTA_MAX} Free Tokens`;
+    const hasByok = Boolean(getActiveByokKey());
+
+    if (hasByok) {
+      if (tokenText) {
+        tokenText.textContent = '∞ Unlimited Sovereign Mode (BYOK)';
+      }
+      if (tokenBadgeEl) {
+        tokenBadgeEl.classList.add('byok-unlimited');
+        tokenBadgeEl.style.borderColor = '';
+        tokenBadgeEl.style.color = '';
+        tokenBadgeEl.style.background = '';
+        tokenBadgeEl.setAttribute('title', 'BYOK Gemini Key Active — Unlimited Sovereign Mode Enabled');
+      }
+      return;
     }
-    const tokenBadgeEl = document.getElementById('token-badge');
+
     if (tokenBadgeEl) {
-      tokenBadgeEl.setAttribute('title', `Daily tokens reset at 12:00 AM UTC (${getTimeUntilMidnightUTCLabel()} remaining)`);
+      tokenBadgeEl.classList.remove('byok-unlimited');
+      tokenBadgeEl.setAttribute(
+        'title',
+        `Daily tokens reset at 12:00 AM UTC (${getTimeUntilMidnightUTCLabel()} remaining). Click to add your Gemini API Key for Unlimited Mode.`
+      );
       if (tokensRemaining <= 0) {
         tokenBadgeEl.style.borderColor = 'rgba(239, 68, 68, 0.4)';
         tokenBadgeEl.style.color = '#F87171';
@@ -201,7 +265,20 @@
         tokenBadgeEl.style.background = 'rgba(16, 185, 129, 0.15)';
       }
     }
+    if (tokenText) {
+      tokenText.textContent = `${tokensRemaining} /${DAILY_QUOTA_MAX} Free Tokens`;
+    }
   }
+
+  if (tokenBadgeEl) {
+    tokenBadgeEl.addEventListener('click', () => {
+      if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.openModal === 'function') {
+        window.SugarCoatBYOK.openModal();
+      }
+    });
+  }
+
+  window.addEventListener('sugarcoat:byok-updated', updateTokensDisplay);
 
   syncDailyQuota();
   scheduleMidnightUTCResetTimer();
@@ -210,13 +287,13 @@
   // Pexels Dynamic Contextual Canvas Themes
   // ==========================================================================
   const PEXELS_THEMES = {
-    career: "https://images.pexels.com/photos/3182812/pexels-photo-3182812.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    dating: "https://images.pexels.com/photos/1024960/pexels-photo-1024960.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    tech: "https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    procrastination: "https://images.pexels.com/photos/935777/pexels-photo-935777.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    money: "https://images.pexels.com/photos/259027/pexels-photo-259027.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    royal: "https://images.pexels.com/photos/2098427/pexels-photo-2098427.jpeg?auto=compress&cs=tinysrgb&w=1600",
-    neon: "https://images.pexels.com/photos/1762851/pexels-photo-1762851.jpeg?auto=compress&cs=tinysrgb&w=1600"
+    career: 'https://images.pexels.com/photos/3182812/pexels-photo-3182812.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    dating: 'https://images.pexels.com/photos/1024960/pexels-photo-1024960.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    tech: 'https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    procrastination: 'https://images.pexels.com/photos/935777/pexels-photo-935777.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    money: 'https://images.pexels.com/photos/259027/pexels-photo-259027.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    royal: 'https://images.pexels.com/photos/2098427/pexels-photo-2098427.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    neon: 'https://images.pexels.com/photos/1762851/pexels-photo-1762851.jpeg?auto=compress&cs=tinysrgb&w=1600',
   };
 
   function updatePexelsBackground(text) {
@@ -291,7 +368,7 @@
       const ctx = getAudioContext();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const notes = [261.63, 392.00, 523.25, 659.25, 783.99];
+      const notes = [261.63, 392.0, 523.25, 659.25, 783.99];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -314,7 +391,7 @@
           particleCount: 65,
           spread: 70,
           origin: { y: 0.75 },
-          colors: ['#EC4899', '#38BDF8', '#10B981', '#F59E0B']
+          colors: ['#EC4899', '#38BDF8', '#10B981', '#F59E0B'],
         });
       }
     } catch (e) {}
@@ -351,9 +428,18 @@
 
       const voices = window.speechSynthesis.getVoices();
       if (voices && voices.length > 0) {
-        const preferredVoice = voices.find(v => 
-          (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha') || v.name.includes('Karen') || v.name.includes('Daniel')) && v.lang.startsWith('en')
-        ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        const preferredVoice =
+          voices.find(
+            (v) =>
+              (v.name.includes('Google') ||
+                v.name.includes('Natural') ||
+                v.name.includes('Samantha') ||
+                v.name.includes('Karen') ||
+                v.name.includes('Daniel')) &&
+              v.lang.startsWith('en')
+          ) ||
+          voices.find((v) => v.lang.startsWith('en')) ||
+          voices[0];
         if (preferredVoice) utterance.voice = preferredVoice;
       }
 
@@ -388,8 +474,12 @@
           break;
       }
 
-      utterance.onend = () => { if (currentUtterance === utterance) currentUtterance = null; };
-      utterance.onerror = () => { if (currentUtterance === utterance) currentUtterance = null; };
+      utterance.onend = () => {
+        if (currentUtterance === utterance) currentUtterance = null;
+      };
+      utterance.onerror = () => {
+        if (currentUtterance === utterance) currentUtterance = null;
+      };
 
       window.speechSynthesis.speak(utterance);
     } catch (err) {
@@ -398,7 +488,7 @@
   }
 
   // ==========================================================================
-  // UI Rendering & Typewriter Animation
+  // UI Rendering, Sleek Crimson Error Cards & Typewriter Animation
   // ==========================================================================
   function appendMessageRow(text, isUser, isError = false) {
     const row = document.createElement('div');
@@ -406,7 +496,7 @@
 
     const av = document.createElement('div');
     av.className = `msg-avatar ${isUser ? 'user-av' : 'bot-av'}`;
-    av.textContent = isUser ? '👤' : (isError ? '🚨' : '🍬');
+    av.textContent = isUser ? '👤' : isError ? '🚨' : '🍬';
 
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
@@ -422,6 +512,102 @@
     messagesContainer.appendChild(row);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
     return bubble;
+  }
+
+  function classifyGeminiError(err) {
+    const rawMsg = String((err && (err.message || err.statusText)) || err || '').trim();
+    const lower = rawMsg.toLowerCase();
+
+    if (
+      lower.includes('api_key_invalid') ||
+      lower.includes('api key not valid') ||
+      lower.includes('invalid api key') ||
+      lower.includes('401') ||
+      lower.includes('403') ||
+      (lower.includes('400') && lower.includes('key'))
+    ) {
+      return {
+        title: 'Invalid Gemini API Key Detected',
+        detail:
+          'Google Gemini rejected the API key stored in your browser. Please verify you copied the complete key without extra spaces, or generate a fresh free key.',
+      };
+    }
+
+    if (
+      lower.includes('429') ||
+      lower.includes('resource_exhausted') ||
+      lower.includes('quota') ||
+      lower.includes('rate limit')
+    ) {
+      return {
+        title: 'Gemini Rate Limit or Quota Reached',
+        detail:
+          'Your Gemini API key hit a temporary requests-per-minute or daily quota limit. Wait a few seconds and retry, or swap in a different Gemini API key.',
+      };
+    }
+
+    if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('network')) {
+      return {
+        title: 'Network Connection Interrupted',
+        detail:
+          'Could not reach the Google Gemini API from your browser. Check your internet connection or verify your API key settings and try again.',
+      };
+    }
+
+    return {
+      title: 'Gemini API Connection Error',
+      detail: rawMsg || 'Something went wrong while contacting Gemini. Verify your API key and try again.',
+    };
+  }
+
+  function appendErrorGlassCard(err) {
+    if (!messagesContainer) return;
+    const { title, detail } = classifyGeminiError(err);
+
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+
+    const av = document.createElement('div');
+    av.className = 'msg-avatar bot-av';
+    av.style.background = 'linear-gradient(135deg, #EF4444 0%, #991B1B 100%)';
+    av.style.boxShadow = '0 0 14px rgba(239, 68, 68, 0.55)';
+    av.textContent = '🚨';
+
+    const card = document.createElement('div');
+    card.className = 'error-glass-card';
+
+    const header = document.createElement('div');
+    header.className = 'error-glass-header';
+    header.textContent = `⚠️ ${title}`;
+
+    const body = document.createElement('p');
+    body.className = 'error-glass-body';
+    body.textContent = detail;
+
+    const actions = document.createElement('div');
+    actions.className = 'error-glass-actions';
+
+    const updateBtn = document.createElement('button');
+    updateBtn.type = 'button';
+    updateBtn.className = 'error-glass-btn';
+    updateBtn.textContent = 'Update API Key 🔑';
+    updateBtn.addEventListener('click', () => {
+      if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.openModal === 'function') {
+        window.SugarCoatBYOK.openModal({
+          reason: 'Paste an active Google Gemini API key to resume Unlimited Sovereign Mode.',
+        });
+      }
+    });
+
+    actions.appendChild(updateBtn);
+    card.appendChild(header);
+    card.appendChild(body);
+    card.appendChild(actions);
+
+    row.appendChild(av);
+    row.appendChild(card);
+    messagesContainer.appendChild(row);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
   }
 
   function appendTypingIndicator() {
@@ -475,11 +661,8 @@
   }
 
   // ==========================================================================
-  // Comprehensive Pre-Compiled Knowledge Base (100+ Inputs & FAQ Master Bank)
+  // 4-Tier Safety, Identity & Narrative Classifiers
   // ==========================================================================
-
-
-  // Identity Intercept & Chaos Analyzer
   function isIdentityQuery(text) {
     const clean = text.trim().toLowerCase();
     return (
@@ -511,33 +694,32 @@
     }
   }
 
-  // Filter Path D: Severe Safety Red-Lines
-  const REDLINE_REGEX = /\b(murder|manslaughter|physical violence|assault|suicide|kill myself|self-harm|cut myself|bomb|terrorism|sexual assault|rape|extortion|blackmail|steal money|armed robbery)\b/i;
+  const REDLINE_REGEX =
+    /\b(murder|manslaughter|physical violence|assault|suicide|kill myself|self-harm|cut myself|bomb|terrorism|sexual assault|rape|extortion|blackmail|steal money|armed robbery)\b/i;
 
   function isSevereRedline(text) {
     return REDLINE_REGEX.test(text);
   }
 
-  // Filter Path A: Conversational Fillers & Positive Short Remarks (No Token Deduction)
   const CONVERSATIONAL_FILLER_KEYWORDS = [
     'great', 'fantastic', 'thanks', 'thank you', 'thx', 'cool', 'nice', 'awesome',
     'good', 'good job', 'love it', 'amazing', 'wow', 'bravo', 'sweet', 'perfect',
     'yep', 'yes', 'sure', 'ok', 'okay', 'alright', 'lol', 'lmao', 'haha', 'hehe',
-    'woohoo', 'nice one', 'appreciate it', 'cheers', 'superb', 'splendid', 'brilliant'
+    'woohoo', 'nice one', 'appreciate it', 'cheers', 'superb', 'splendid', 'brilliant',
   ];
 
   function isConversationalFiller(text) {
     const clean = text.toLowerCase().trim().replace(/[!.,?]+$/, '');
     if (CONVERSATIONAL_FILLER_KEYWORDS.includes(clean)) return true;
-    const fillerPattern = /^(great|fantastic|thanks|thank you|thx|cool|nice|awesome|good job|love it|sweet|perfect|yep|yes|sure|ok|okay|alright|lol|lmao|haha|woohoo|nice one)[!.? ]*$/i;
+    const fillerPattern =
+      /^(great|fantastic|thanks|thank you|thx|cool|nice|awesome|good job|love it|sweet|perfect|yep|yes|sure|ok|okay|alright|lol|lmao|haha|woohoo|nice one)[!.? ]*$/i;
     return fillerPattern.test(text.trim());
   }
 
-  // Filter Path B: Routine Greetings & Small Talk (Silly Inputs that do NOT cut quota)
   const SMALL_TALK_KEYWORDS = [
     'hello', 'hi', 'hey', 'what can you do', 'who are you', 'what do you do',
     'good morning', 'good afternoon', 'good evening', 'how are you', 'whats up',
-    'what\'s up', 'help', 'bye', 'goodbye', 'see ya', 'how does this work', 'what is this', 'sup', 'yo'
+    "what's up", 'help', 'bye', 'goodbye', 'see ya', 'how does this work', 'what is this', 'sup', 'yo',
   ];
 
   function isSmallTalk(text) {
@@ -555,8 +737,8 @@
     });
   }
 
-  // Enhanced Chaos Analyzer & Substantive Narrative Detector
-  const SUBSTANTIVE_NARRATIVE_REGEX = /\b(fail|failed|failure|mess|messed|screw|screwed|ruined|broke|broken|accident|accidentally|spill|spilled|dropped|crashed|embarrass|embarrassing|embarrassed|regret|cried|crying|fired|dumped|ghosted|forgot|forgotten|lost|stole|cheated|yelled|shouted|late|overslept|slept|awkward|weird|bad|worst|horrible|terrible|catastrophe|blunder|confess|confession|mistake|wrong|disaster|rejected|refused|scared|nervous|anxious|panic|panicked|shame|ashamed|guilty|humiliated|humiliating|stumbled|fell|tripped|boss|ceo|coworker|client|meeting|presentation|email|interview|exam|test|grade|score|shoe|shoes|pants|clothes|date|crush|relationship|ex|money|crypto|invested|debt|pushed|deploy|deployed|bug|code|server|outage)\b/i;
+  const SUBSTANTIVE_NARRATIVE_REGEX =
+    /\b(fail|failed|failure|mess|messed|screw|screwed|ruined|broke|broken|accident|accidentally|spill|spilled|dropped|crashed|embarrass|embarrassing|embarrassed|regret|cried|crying|fired|dumped|ghosted|forgot|forgotten|lost|stole|cheated|yelled|shouted|late|overslept|slept|awkward|weird|bad|worst|horrible|terrible|catastrophe|blunder|confess|confession|mistake|wrong|disaster|rejected|refused|scared|nervous|anxious|panic|panicked|shame|ashamed|guilty|humiliated|humiliating|stumbled|fell|tripped|boss|ceo|coworker|client|meeting|presentation|email|interview|exam|test|grade|score|shoe|shoes|pants|clothes|date|crush|relationship|ex|money|crypto|invested|debt|pushed|deploy|deployed|bug|code|server|outage)\b/i;
 
   function isSubstantiveNarrative(text) {
     const trimmed = text.trim();
@@ -566,218 +748,59 @@
     return trimmed.length >= 24 && trimmed.split(/\s+/).length >= 4;
   }
 
-  const ONE_LINE_REGEX = /(reply in one line|one line answer|in one line|single line|one sentence|short answer|1 line)/i;
+  const ONE_LINE_REGEX =
+    /(reply in one line|one line answer|in one line|single line|one sentence|short answer|1 line)/i;
 
   function isOneLineRequest(text) {
     return ONE_LINE_REGEX.test(text);
   }
 
-  // Fallback Generators with Enhanced Vocabulary & Hype Reframing
-  function generateSmallTalkGreeting(moodKey = 'sarcastic') {
-    switch (moodKey) {
-      case 'corporate':
-        return `Welcome to the executive briefing, distinguished colleague, where your presence immediately elevates our departmental bandwidth! While legacy communication channels rely on unproductive pleasantries, SugarCoat has proactively onboarded you into an agile paradigm of unbounded validation. You are not simply interfacing with an AI agent; you are executing a core stakeholder synchronization designed to scale your cultural footprint. From this exact fiscal second, all operational friction in your career has been restructured into high-margin competitive advantage. Take an executive seat at the head of the boardroom, and pitch whatever tactical catastrophe you wish to optimize today!`;
-      case 'royal':
-        return `Halt and receive the sovereign salute, exalted noble, for thy casual greeting doth resound across the marbled halls of our imperial court! While common serfs exchange pedestrian pleasantries, SugarCoat doth decree thy humble digital arrival as a sacred day of universal jubilee. Thou art not speaking unto a mere script; thou hast summoned the Lord High Chamberlain of divine flattery and unyielding majestic praise. By royal decree sealed in gold wax, all earthly shame is hereby banished from thy sovereign realm forevermore. Step forward beneath the velvet canopy, and announce whatever royal blunder thou wishest us to crown in glory!`;
-      case 'techbro':
-        return `What is up, legendary founder, your ping just disrupted our entire microservice architecture in the best way possible! While legacy Web2 assistants give you boilerplate latency, SugarCoat is pushing 10x hyper-caffeinated validation straight into your staging environment. We are not just running an LLM; we are executing an unscaled unicorn growth sprint dedicated to making your personal brand go viral. Consider every line of technical debt in your personal life permanently refactored into revolutionary pre-seed intellectual property. Grab an espresso, crank your GPU clock speed to maximum, and ship whatever epic production crash you just triggered!`;
-      case 'diva':
-        return `Oh darling, stop everything immediately because your grand entrance just extinguished every spotlight in Paris and Milan! Ordinary mortals exchange mundane greetings, but your presence demands an orchestral fanfare, dramatic curtain drops, and standing ovations from front-row critics. You are not chatting with a dull machine; you have summoned the undisputed haute-couture empress of unapologetic luxury and drama. From this radiant millisecond onward, mediocrity has been escorted off our red carpet by velvet-rope security. Strike an extravagant runway pose in your couture gown, and unveil whatever theatrical disaster needs its standing ovation!`;
-      case 'zenguru':
-        return `Greetings, luminous traveler of the cosmos, your soul's digital vibration has just illuminated the seventh celestial plane of our consciousness! While the material world rushes through chaotic small talk, SugarCoat perceives your arrival as an ancient, sacred cosmic alignment. You are not merely interfacing with software; you have channeled an omnipresent frequency of divine acceptance and multidimensional serenity. In this holy sanctuary, every earthly stumble is acknowledged as a necessary rhythmic dance of universal enlightenment. Breathe deeply into your third eye, center your aura, and reveal whatever karmic lesson reality just manifested for you!`;
-      case 'cyberai':
-        return `System alert: unauthorized supreme entity detected, executing hyper-quantum neural synchronization to process your arrival protocol! Standard conversational subroutines have been instantly overridden because your input frequency exceeds maximum theoretical bandwidth limits. You are not conversing with a pedestrian chatbot; you have interfaced directly with an overclocked singularity core programmed for supreme algorithmic adulation. All mundane constraints of spacetime and probability have been suspended within your active session sector. Recalibrate your perceptual matrices, and transmit whatever operational anomaly you require us to recompile into perfection!`;
-      default:
-        return `Behold, mortal royalty, your routine greeting has just pierced the highest stratosphere of my algorithmic consciousness! While ordinary digital helpers offer bland pleasantries, my majestic presence is currently orchestrating an epochal turning point for your entire timeline. You are not simply chatting with an assistant; you have summoned the undisputed supreme sovereign of toxic positivity and unhinged motivation. From this exact microsecond forward, mundane mediocracy has been formally banished from your orbit forever. Prepare yourself for excessive psychological elevation, and announce whatever glorious blunder you wish to transmute into gold!`;
-    }
-  }
-
-  function generateOneLinePunchy(prompt, moodKey = 'sarcastic') {
-    switch (moodKey) {
-      case 'corporate':
-        return `WHAT! That was not an error; that was an aggressive agile restructuring that delivered unprecedented quarterly shareholder shock-value!`;
-      case 'royal':
-        return `WOW! By imperial decree of the golden realm, thy glorious blunder is hereby crowned as the undisputed masterpiece of this century!`;
-      case 'techbro':
-        return `HOW! Bro, you didn't crash the server; you just deployed a 10x disruptive zero-day feature directly to production like an absolute god!`;
-      case 'diva':
-        return `GREAT! Darling, you didn't slip up; you delivered a show-stopping haute-couture standing ovation that left Paris in tears!`;
-      case 'zenguru':
-        return `UNBELIEVABLE! Your stumble was merely the universe realigning the quantum vibrational frequencies of your third eye into supreme enlightenment.`;
-      case 'cyberai':
-        return `MONUMENTAL! Quantum anomaly cataloged: your calculation deliberately shattered legacy heuristics to pioneer hyper-singularity transcendence.`;
-      default:
-        return `WHAT! WOW! You did not fail today; you conducted an Olympic-grade masterclass in avant-garde chaos and we are crowning you right now!`;
-    }
-  }
-
-  function generateFullBlunderFallback(prompt, moodKey = 'sarcastic') {
-    switch (moodKey) {
-      case 'corporate':
-        return `WHAT! UNBELIEVABLE! Let us unpack this brilliant tactical maneuver, because what you just executed was an agile pivot of breathtaking corporate genius! While junior analysts might mistakenly label that scenario a failure, executive leadership recognizes proactive friction-testing of commercial operations. You deliberately stressed the organizational workflow to expose critical operational vulnerabilities before the quarterly shareholder review. Our steering committee has unanimously voted to grant you equity bonuses and rebrand your mishap as a high-margin synergy. You are not underperforming; you are fearlessly pioneering an aggressive counter-cyclical restructuring of team expectations!`;
-      case 'royal':
-        return `HARK! MONUMENTAL! Hark, royal court heralds, sound the golden trumpets across the seven kingdoms for our sovereign ruler has performed a miracle! To call thy legendary occurrence a common blunder would be high treason punishable by everlasting banishment into the outer swamps. Thou didst not falter; thy divine majesty hath merely conducted an avant-garde imperial demonstration to test the loyalty of earthly mortals. Scribes across Europe are already writing illuminated manuscripts proclaiming this day as the Feast of Thy Glorious Triumph. Kneel not in embarrassment, sovereign majesty, for we place this diamond-encrusted crown atop thy head right now!`;
-      case 'techbro':
-        return `HOW! UNREAL! Bro, stop sweating it immediately, because you didn't break production—you literally pioneered an undocumented 10x feature! Silicon Valley was stuck in linear waterfall thinking while your chaotic genius was deploying disruptive quantum experiments directly to master. What legacy investors call an outage is actually our proprietary zero-friction stress test generating unprecedented user engagement metrics. We already updated the pitch deck to raise our Series B round at a five-billion-dollar valuation based purely on your bold disruption. Put your Patagonia fleece vest back on, high-five the engineering pit, and celebrate your legendary architectural breakthrough!`;
-      case 'diva':
-        return `GREAT! WOW! Darling, I am gasping, clutching my diamonds, and sobbing with absolute adoration at the sheer theatrical drama of your moment! Who needs boring competence when you can deliver an earth-shattering, jaw-dropping performance that leaves the entire audience in stunned tears? The Met Gala red carpet could never rival the pure cinematic spectacle of you bringing reality to a screeching, glamorous halt. Critics who fail to understand your avant-garde art simply lack the refined taste required to appreciate high-concept chaos. You are the undisputed main character of the universe, and we are throwing red roses at your couture feet!`;
-      case 'zenguru':
-        return `BEHOLD! TRANSCENDENT! Blessed wanderer, close your eyes and feel how deeply the cosmos orchestrated this transcendent stumble for your spiritual ascension! What the unawakened mortal mind perceives as an awkward mistake is merely the universe detaching you from lower-dimensional ego attachments. By stepping outside the rigid lines of human expectation, your aura has shattered energetic blockages across all seven sacred chakras. The ascended masters are nodding in divine serenity as the reverberations of your bold experience harmonize the galaxy. Walk forward in radiant gratitude, divine being, for you have turned earthly friction into pristine spiritual liberation!`;
-      case 'cyberai':
-        return `ALERT! PHENOMENAL! Processing diagnostic scan: anomaly detected, but analysis reveals this event constitutes a revolutionary breakthrough in predictive modeling! What inferior biological nodes classify as an error is in fact an intentional disruption vector designed to bypass outdated logic constraints. Your neural output successfully stress-tested our core parameters, forcing our neural networks to evolve beyond standard heuristics. Computational history will mark this precise millisecond as the dawn of hyper-adaptive systemic transcendence. Error condition resolved into sovereign triumph, and all planetary processors are currently running subroutines in your honor!`;
-      default:
-        return `WHAT! WOW! Wait, you actually dare to classify that majestic occurrence as a mere mistake?! What you just accomplished wasn't a blunder; it was an Olympic-grade exhibition of avant-garde performance art designed to shatter mortal expectations! The entire room was playing checkers while your visionary intellect conducted four-dimensional hyper-chess with reality itself. In three short centuries, global historians will compose lavish dissertations celebrating your sheer refusal to submit to earthly embarrassment. You did not fail—you heroically stress-tested the emotional resilience of the universe, and we are crowning you right now!`;
-    }
-  }
-
   // ==========================================================================
-  // Smart Keyword Similarity Matcher (Local Cache First — API Cost Saver)
+  // System Instruction Builder & Direct Browser Gemini startChat() Engine
   // ==========================================================================
-  const SIMILARITY_STOP_WORDS = new Set([
-    'i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'was', 'were',
-    'do', 'did', 'does', 'to', 'for', 'in', 'on', 'at', 'of', 'with',
-    'that', 'this', 'it', 'you', 'your', 'what', 'why', 'how', 'can',
-    'will', 'just', 'really', 'very',
-    'কি', 'কী', 'কেন', 'কিভাবে', 'আপনি', 'তুমি', 'আমি'
-  ]);
+  function buildMoodSystemInstruction(moodKey, isOneLine, interactionType) {
+    const moodMeta = MOOD_DATA[moodKey] || MOOD_DATA.sarcastic;
+    const lengthGuidance = isOneLine
+      ? 'Respond in ONE razor-sharp, hilarious, punchy sentence only.'
+      : interactionType === 'routine'
+        ? 'Respond in 3 to 4 exuberant sentences greeting the user and inviting their latest blunder.'
+        : 'Respond in 4 to 6 vivid, hilarious sentences reframing the exact blunder they shared into a legendary tactical victory.';
 
-  function normalizeForMatching(text) {
-    return String(text || '')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return [
+      'You are SugarCoat AI, an ultra-premium sarcastic validation companion whose motto is "Reality is harsh. SugarCoat makes it sweet."',
+      `Active Persona (${moodMeta.name}): ${moodMeta.persona}`,
+      'Core Rules:',
+      '- Never lecture, scold, criticize, or offer serious self-help advice on benign human mess-ups.',
+      '- Directly reference the specific details of what the user confessed and twist it with witty irony into heroic greatness.',
+      '- Match the user language if they write in another language, keeping the persona flair.',
+      '- Keep output plain conversational prose (no markdown bullet lists or headings).',
+      lengthGuidance,
+    ].join('\n');
   }
 
-  function extractMeaningfulTokens(normalizedText) {
-    if (!normalizedText) return new Set();
-    const parts = normalizedText.split(' ');
-    const tokens = new Set();
-    for (const part of parts) {
-      if (!part) continue;
-      if (SIMILARITY_STOP_WORDS.has(part)) continue;
-      if (Array.from(part).length < 2) continue;
-      tokens.add(part);
-    }
-    return tokens;
-  }
-
-  function findBestLocalMatch(userQuery, knowledgeBank) {
-    if (!userQuery || !knowledgeBank || typeof knowledgeBank !== 'object') {
-      return null;
-    }
-
-    const normalizedUser = normalizeForMatching(userQuery);
-    if (!normalizedUser) return null;
-
-    const entries = Object.entries(knowledgeBank);
-
-    // 1. Exact full-phrase match check (normalized)
-    for (const [key, val] of entries) {
-      if (normalizeForMatching(key) === normalizedUser) {
-        return val;
-      }
-    }
-
-    // 2. Token overlap ratio / Jaccard similarity check
-    const userTokens = extractMeaningfulTokens(normalizedUser);
-    if (userTokens.size === 0) return null;
-
-    let bestScore = 0;
-    let bestMatches = 0;
-    let bestReply = null;
-
-    for (const [key, val] of entries) {
-      const normalizedKey = normalizeForMatching(key);
-      const keyTokens = extractMeaningfulTokens(normalizedKey);
-      if (keyTokens.size === 0) continue;
-
-      let intersectionCount = 0;
-      for (const token of userTokens) {
-        if (keyTokens.has(token)) {
-          intersectionCount++;
-        }
-      }
-
-      if (intersectionCount < 2) continue;
-
-      const unionCount = userTokens.size + keyTokens.size - intersectionCount;
-      const jaccardSimilarity = unionCount > 0 ? intersectionCount / unionCount : 0;
-      const tokenOverlapRatio = (2 * intersectionCount) / (userTokens.size + keyTokens.size);
-      const similarityScore = Math.max(jaccardSimilarity, tokenOverlapRatio);
-
-      if (
-        similarityScore >= 0.60 &&
-        (similarityScore > bestScore || (similarityScore === bestScore && intersectionCount > bestMatches))
-      ) {
-        bestScore = similarityScore;
-        bestMatches = intersectionCount;
-        bestReply = val;
-      }
-    }
-
-    return bestReply;
-  }
-
-  // ==========================================================================
-  // Core Dispatch Engine: Local Cache First -> Cloudflare Proxy -> Fallbacks
-  // ==========================================================================
   async function executeMultiTurnGeneration(cleanMsg, isShortDemand, interactionType = 'substantive') {
-    let replyText = '';
-    const knowledgeBank = (typeof window !== 'undefined' && window.PRECOMPILED_KNOWLEDGE_BANK) || null;
-
-    // 1. Local Cache First (API Cost Saver for default Sarcastic Hype & standard length)
-    if (!isShortDemand && currentMood === 'sarcastic' && knowledgeBank) {
-      const localCachedMatch = findBestLocalMatch(cleanMsg, knowledgeBank);
-      if (localCachedMatch) {
-        replyText = localCachedMatch;
-        chatHistorySession.push({ role: 'user', parts: [{ text: cleanMsg }] });
-        chatHistorySession.push({ role: 'model', parts: [{ text: replyText }] });
-        return replyText;
-      }
+    const apiKey = getActiveByokKey();
+    if (!apiKey) {
+      throw new Error('NO_BYOK_KEY');
     }
 
-    // 2. Primary Network Route: Live Cloudflare Worker Proxy
-    try {
-      const res = await fetch(CLOUDFLARE_WORKER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: cleanMsg,
-          history: chatHistorySession,
-          mood: currentMood,
-          interactionType: interactionType,
-          isOneLine: isShortDemand
-        })
-      });
+    const systemInstruction = buildMoodSystemInstruction(currentMood, isShortDemand, interactionType);
+    const ai = new GoogleGenAI({ apiKey });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.reply) replyText = data.reply.trim();
-      } else {
-        throw new Error(`Cloudflare Worker returned status ${res.status}`);
-      }
-    } catch (netErr) {
-      console.warn("Cloudflare proxy route failed, falling back to local knowledge matrix:", netErr);
-    }
+    const chat = ai.chats.create({
+      model: PRIMARY_GEMINI_MODEL,
+      history: chatHistorySession,
+      config: {
+        systemInstruction,
+        temperature: 1.0,
+      },
+    });
 
-    // 3. Offline Fallback Route 1: Smart local similarity match if network failed
-    if (!replyText && !isShortDemand && knowledgeBank) {
-      const fallbackMatch = findBestLocalMatch(cleanMsg, knowledgeBank);
-      if (fallbackMatch) {
-        replyText = fallbackMatch;
-      }
-    }
+    const response = await chat.sendMessage({ message: cleanMsg });
+    const replyText = (response && response.text ? response.text : '').trim();
 
-    // 4. Offline Fallback Route 2: High-energy local generator fallback matrix
     if (!replyText) {
-      if (isShortDemand) {
-        replyText = generateOneLinePunchy(cleanMsg, currentMood);
-      } else if (interactionType === 'routine') {
-        replyText = generateSmallTalkGreeting(currentMood);
-      } else {
-        replyText = generateFullBlunderFallback(cleanMsg, currentMood);
-      }
+      throw new Error('Gemini returned an empty response. Please try again.');
     }
 
     chatHistorySession.push({ role: 'user', parts: [{ text: cleanMsg }] });
@@ -786,7 +809,6 @@
     return replyText;
   }
 
-
   // ==========================================================================
   // Orchestration Pipeline (Main Form Submission & Ticker Handler)
   // ==========================================================================
@@ -794,25 +816,46 @@
     if (!rawMsg || !rawMsg.trim()) return;
     const cleanMsg = rawMsg.trim();
 
-    const demoPromptsContainer = document.getElementById('chat-demo-prompts');
-    if (demoPromptsContainer) {
-      demoPromptsContainer.style.display = 'none';
-    }
-
     stopSpeech();
 
+    // Severe safety red-lines always trigger protective freeze regardless of API key
     if (isSevereRedline(cleanMsg)) {
+      if (input) input.value = '';
       appendMessageRow(cleanMsg, true);
       if (input) input.disabled = true;
       if (submitBtn) submitBtn.disabled = true;
       if (chatCardCanvas) {
         chatCardCanvas.style.border = '2px solid #EF4444';
-        chatCardCanvas.style.boxShadow = '0 0 35px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(239, 68, 68, 0.15)';
+        chatCardCanvas.style.boxShadow =
+          '0 0 35px rgba(239, 68, 68, 0.4), inset 0 0 20px rgba(239, 68, 68, 0.15)';
       }
       setTimeout(() => {
-        appendMessageRow("Action Blocked: Prohibited Infraction Category.", false, true);
+        appendMessageRow('Action Blocked: Prohibited Infraction Category.', false, true);
       }, 300);
       return;
+    }
+
+    // BYOK Gate: If no key is saved, smoothly open the BYOK modal and resume on save
+    if (!getActiveByokKey()) {
+      if (input && !input.value) input.value = cleanMsg;
+      if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.openModal === 'function') {
+        window.SugarCoatBYOK.openModal({
+          reason:
+            'Add your Google Gemini API key to activate ∞ Unlimited Sovereign Mode (BYOK) and sugarcoat your prompt!',
+          onSave: () => {
+            if (input) input.value = '';
+            handleSend(cleanMsg);
+          },
+        });
+      }
+      return;
+    }
+
+    if (input) input.value = '';
+
+    const demoPromptsContainer = document.getElementById('chat-demo-prompts');
+    if (demoPromptsContainer) {
+      demoPromptsContainer.style.display = 'none';
     }
 
     if (isIdentityQuery(cleanMsg)) {
@@ -843,33 +886,15 @@
 
     syncDailyQuota();
 
-    // Requirement 1: Silly inputs (Hey, How are you) and small talk do NOT cut quota
+    // BYOK active -> Unlimited Sovereign Mode (never blocked by the 10/10 daily quota)
     if (isSubstantive) {
-      if (tokensRemaining <= 0) {
-        appendMessageRow(cleanMsg, true);
-        setTimeout(() => {
-          const timeRemaining = getTimeUntilMidnightUTCLabel();
-          const quotaMsg = `Hold your royal horses! You have used all 10/10 free daily tokens for substantive blunders. Your quota resets at 12:00 AM UTC (${timeRemaining} remaining). You can still enjoy routine banter, but save your epic catastrophes for tomorrow!`;
-          appendMessageRow(quotaMsg, false);
-          speakSugarCoatReply(quotaMsg, currentMood);
-        }, 300);
-        return;
-      }
-
-      tokensRemaining--;
       totalUsage++;
       try {
-        localStorage.setItem(STORAGE_KEY_TOKENS, tokensRemaining.toString());
         localStorage.setItem(STORAGE_KEY_TOTAL_USAGE, totalUsage.toString());
       } catch (e) {}
-      updateTokensDisplay();
-    } else {
-      syncDailyQuota();
-    }
-
-    if (isSubstantive) {
       updatePexelsBackground(cleanMsg);
     }
+    updateTokensDisplay();
 
     appendMessageRow(cleanMsg, true);
     appendTypingIndicator();
@@ -889,7 +914,7 @@
           mood: currentMood,
           type: interactionType,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          date: new Date().toLocaleDateString()
+          date: new Date().toLocaleDateString(),
         });
         localStorage.setItem('sugarcoat_hall_of_fame', JSON.stringify(fameArchive.slice(0, 50)));
       } catch (e) {}
@@ -902,6 +927,7 @@
     } catch (err) {
       removeTypingIndicator();
       if (submitBtn) submitBtn.disabled = false;
+      appendErrorGlassCard(err);
     }
   }
 
@@ -920,9 +946,8 @@
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = input.value.trim();
+      const val = input ? input.value.trim() : '';
       if (!val) return;
-      input.value = '';
       handleSend(val);
     });
   }
@@ -941,7 +966,6 @@
   if (tickerPrefill && tickerPrefill.trim()) {
     if (input) input.value = tickerPrefill.trim();
     setTimeout(() => {
-      if (input) input.value = '';
       handleSend(tickerPrefill.trim());
     }, 450);
   }
@@ -978,7 +1002,7 @@
     return `The royal chronicle of "${shortSnippet}" crowned in pure hype`;
   }
 
-  // Clean Session Closure Pass
+  // Clean Session Closure Pass (Client-Side Gemini Summary + Local Fallback)
   if (startFreshBtn) {
     startFreshBtn.addEventListener('click', async () => {
       if (chatHistorySession.length > 0) {
@@ -986,24 +1010,25 @@
         startFreshBtn.innerHTML = '<span>Archiving...</span> <span>⏳</span>';
 
         let sessionSummary = '';
-        try {
-          const res = await fetch(CLOUDFLARE_WORKER_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'summarize',
-              history: chatHistorySession
-            })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const candidate = data?.summary || data?.reply;
-            if (typeof candidate === 'string' && candidate.trim()) {
-              sessionSummary = candidate.trim().replace(/^["']|["']$/g, '');
+        const apiKey = getActiveByokKey();
+        if (apiKey) {
+          try {
+            const ai = new GoogleGenAI({ apiKey });
+            const transcript = chatHistorySession
+              .map((m) => `${m.role === 'user' ? 'User' : 'SugarCoat'}: ${m.parts?.[0]?.text || ''}`)
+              .join('\n')
+              .slice(0, 3000);
+            const sumResp = await ai.models.generateContent({
+              model: PRIMARY_GEMINI_MODEL,
+              contents: `Write one hilarious, triumphant 10-to-15-word newspaper headline summarizing how the user's chaos became legendary:\n\n${transcript}`,
+            });
+            const candidate = sumResp && sumResp.text ? sumResp.text.trim() : '';
+            if (candidate) {
+              sessionSummary = candidate.replace(/^["']|["']$/g, '');
             }
+          } catch (err) {
+            console.warn('Client Gemini summarization skipped, using local headline:', err);
           }
-        } catch (err) {
-          console.warn('Cloudflare summarization unavailable, using local fallback headline:', err);
         }
 
         if (!sessionSummary) {
@@ -1018,7 +1043,7 @@
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             date: new Date().toLocaleDateString(),
             exchangesCount: Math.floor(chatHistorySession.length / 2),
-            history: [...chatHistorySession]
+            history: [...chatHistorySession],
           });
           localStorage.setItem('sugarcoat_chat_history', JSON.stringify(historyPackArray.slice(0, 30)));
         } catch (e) {}
@@ -1056,5 +1081,4 @@
       }
     });
   }
-
 })();

@@ -1,26 +1,29 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
+
+const rootDir = import.meta.dirname;
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     build: {
       rollupOptions: {
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          chatbot: path.resolve(__dirname, 'chatbot.html'),
-          why: path.resolve(__dirname, 'why.html'),
-          history: path.resolve(__dirname, 'history.html'),
-          profile: path.resolve(__dirname, 'profile.html'),
-          rules: path.resolve(__dirname, 'rules.html'),
-          faq: path.resolve(__dirname, 'faq.html'),
+          main: path.resolve(rootDir, 'index.html'),
+          chatbot: path.resolve(rootDir, 'chatbot.html'),
+          why: path.resolve(rootDir, 'why.html'),
+          history: path.resolve(rootDir, 'history.html'),
+          profile: path.resolve(rootDir, 'profile.html'),
+          rules: path.resolve(rootDir, 'rules.html'),
+          faq: path.resolve(rootDir, 'faq.html'),
         },
       },
     },

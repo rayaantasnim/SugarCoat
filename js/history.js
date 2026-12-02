@@ -38,7 +38,7 @@
         // Render Session Closures (with summaries and expandable dropdown logs)
         if (sessions.length > 0) {
           html += sessions.map((sess, idx) => `
-            <div class="glass-card" style="padding: 2rem; border-color: rgba(236,72,153,0.35); background: rgba(26, 18, 36, 0.75);">
+            <div class="glass-card hall-log-card" style="padding: 2rem; border-color: rgba(236,72,153,0.35); background: rgba(26, 18, 36, 0.75);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                 <span style="font-size: 0.8rem; font-weight: 800; color: var(--accent-sugar); text-transform: uppercase; letter-spacing: 0.05em;">
                   👑 SESSION #${sessions.length - idx} ARCHIVE &bull; ${sess.date || 'Today'} at ${sess.timestamp || ''}
@@ -77,7 +77,7 @@
         // Render Individual Confessions
         if (items.length > 0) {
           html += items.map((item, idx) => `
-            <div class="glass-card" style="padding: 2rem;">
+            <div class="glass-card hall-log-card" style="padding: 2rem;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                 <span style="font-size: 0.8rem; font-weight: 700; color: var(--accent-blue); text-transform: uppercase;">
                   Confession #${items.length - idx} &bull; ${item.date || 'Today'} at ${item.timestamp || ''}
@@ -101,6 +101,9 @@
         }
 
         stream.innerHTML = html;
+        if (window.SugarCoatTilt && typeof window.SugarCoatTilt.bindAll === 'function') {
+          window.SugarCoatTilt.bindAll();
+        }
       }
 
       renderArchive();

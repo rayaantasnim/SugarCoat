@@ -72,6 +72,14 @@
         const btnClearAllData = document.getElementById('btn-clear-all-data');
         const backupStatusToast = document.getElementById('backup-status-toast');
 
+        // DOM Elements - BYOK API Key Vault
+        const profileByokForm = document.getElementById('profile-byok-form');
+        const profileByokInput = document.getElementById('profile-byok-input');
+        const btnProfileToggleKey = document.getElementById('btn-profile-toggle-key');
+        const btnProfileClearKey = document.getElementById('btn-profile-clear-key');
+        const profileByokBadge = document.getElementById('profile-byok-status-badge');
+        const profileByokToast = document.getElementById('profile-byok-toast');
+
         // ====================================================================
         // Part 3: The Dynamic Rank Display Engine (Gamic Standings)
         // ====================================================================
@@ -181,7 +189,7 @@
             if (!file) return;
 
             if (!file.type.startsWith('image/')) {
-              alert('Please select a valid image file (PNG, JPG, WebP, etc.).');
+              showToast(saveToast, 'Please select a valid image file (PNG, JPG, WebP, etc.).');
               return;
             }
 
@@ -194,7 +202,7 @@
                 playChime('save');
                 showToast(saveToast, 'Avatar Uplinked Successfully ✓');
               } catch(storageErr) {
-                alert('Image is too large for LocalStorage. Please upload a smaller compressed image.');
+                showToast(saveToast, 'Image is too large for LocalStorage. Try a smaller image.');
               }
             };
             reader.readAsDataURL(file);
@@ -235,14 +243,76 @@
           });
         }
 
-        function showToast(el, text) {
+        function showToast(el, text, type = 'success') {
           if (!el) return;
-          el.innerHTML = `<span>✓</span> <span>${text}</span>`;
-          el.className = 'feedback-toast success';
+          const icon = type === 'error' ? '!' : '✓';
+          el.innerHTML = `<span>${icon}</span> <span>${text}</span>`;
+          el.className = `feedback-toast ${type}`;
           setTimeout(() => {
             el.className = 'feedback-toast';
           }, 3500);
         }
+
+        // ====================================================================
+        // Part 3b: Profile BYOK Key Vault Sync Engine
+        // ====================================================================
+        function syncProfileByokUI() {
+          const storedKey = (localStorage.getItem('sugarcoat_gemini_key') || '').trim();
+          const active = Boolean(storedKey);
+          if (profileByokInput && document.activeElement !== profileByokInput) {
+            profileByokInput.value = storedKey;
+          }
+          if (profileByokBadge) {
+            profileByokBadge.textContent = active ? '🟢 Key Active' : '🔴 Setup Key';
+            profileByokBadge.style.background = active ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.14)';
+            profileByokBadge.style.borderColor = active ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.45)';
+            profileByokBadge.style.color = active ? '#6EE7B7' : '#FCA5A5';
+          }
+        }
+
+        if (btnProfileToggleKey && profileByokInput) {
+          btnProfileToggleKey.addEventListener('click', () => {
+            const isPassword = profileByokInput.type === 'password';
+            profileByokInput.type = isPassword ? 'text' : 'password';
+            btnProfileToggleKey.textContent = isPassword ? '🙈' : '👁️';
+          });
+        }
+
+        if (profileByokForm && profileByokInput) {
+          profileByokForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = profileByokInput.value.trim();
+            if (val.length < 10) {
+              showToast(profileByokToast, 'Please enter a valid Gemini API key.', 'error');
+              profileByokInput.focus();
+              return;
+            }
+            if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.setKey === 'function') {
+              window.SugarCoatBYOK.setKey(val);
+            } else {
+              localStorage.setItem('sugarcoat_gemini_key', val);
+            }
+            syncProfileByokUI();
+            playChime('levelup');
+            showToast(profileByokToast, 'API Key Saved! Unlimited Sovereign Mode Unlocked ✓');
+          });
+        }
+
+        if (btnProfileClearKey && profileByokInput) {
+          btnProfileClearKey.addEventListener('click', () => {
+            if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.clearKey === 'function') {
+              window.SugarCoatBYOK.clearKey();
+            } else {
+              localStorage.removeItem('sugarcoat_gemini_key');
+            }
+            profileByokInput.value = '';
+            syncProfileByokUI();
+            playChime('save');
+            showToast(profileByokToast, 'API Key Cleared from LocalStorage', 'error');
+          });
+        }
+
+        window.addEventListener('sugarcoat:byok-updated', syncProfileByokUI);
 
         // Score Slider Adjuster
         if (scoreSlider) {
@@ -303,7 +373,7 @@
               playChime('save');
               showToast(backupStatusToast, 'Backup JSON Generated & Downloaded 📥');
             } catch(err) {
-              alert('Export failed: ' + err.message);
+              showToast(backupStatusToast, 'Export failed: ' + err.message);
             }
           });
         }
@@ -337,19 +407,35 @@
                 showToast(backupStatusToast, 'Backup Restored! Profile & History Refreshed 🚀');
                 backupFileInput.value = '';
               } catch(parseErr) {
-                alert('Import Failed: The chosen file is not a valid sugarcoat_backup.json file.');
+                showToast(backupStatusToast, 'Import Failed: Invalid sugarcoat_backup.json file.');
               }
             };
             reader.readAsText(file);
           });
         }
 
-        // Nuclear Clear Option
+        // Nuclear Clear Option (Two-click confirmation, iframe-safe)
         if (btnClearAllData) {
+          let clearConfirmPending = false;
+          let clearConfirmTimeout = null;
           btnClearAllData.addEventListener('click', function() {
-            if (confirm("Are you sure you want to reset all SugarCoat local storage? Your profile, score, and Hall of Fame will be purged.")) {
+            if (!clearConfirmPending) {
+              clearConfirmPending = true;
+              btnClearAllData.innerHTML = '<span>Sure? Click Again to Reset</span> <span aria-hidden="true">⚠️</span>';
+              clearConfirmTimeout = setTimeout(() => {
+                clearConfirmPending = false;
+                btnClearAllData.innerHTML = '<span>Reset All Local Storage</span> <span aria-hidden="true">🗑️</span>';
+              }, 3500);
+            } else {
+              clearTimeout(clearConfirmTimeout);
+              clearConfirmPending = false;
+              btnClearAllData.innerHTML = '<span>Reset All Local Storage</span> <span aria-hidden="true">🗑️</span>';
               localStorage.clear();
               hydrateProfile();
+              syncProfileByokUI();
+              if (window.SugarCoatBYOK && typeof window.SugarCoatBYOK.refreshUI === 'function') {
+                window.SugarCoatBYOK.refreshUI();
+              }
               playChime('save');
               showToast(backupStatusToast, 'All Local Storage Successfully Purged 🧹');
             }
@@ -358,4 +444,5 @@
 
         // Initial Boot
         hydrateProfile();
+        syncProfileByokUI();
       })();
